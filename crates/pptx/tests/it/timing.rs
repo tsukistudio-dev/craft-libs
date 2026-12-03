@@ -89,3 +89,31 @@ fn every_transition_and_animation_survives_writing_and_reading() {
         }
     }
 }
+
+/// Upstream #74: volume, Loop until Stopped, Hide While Not Playing and Full Screen are written
+/// to the timing tree, so they survive a save and reopen.
+#[test]
+fn media_playback_options_survive_writing_and_reading() {
+    use craft_pptx::{MediaClip, MediaId, MediaItem};
+    for video in [false, true] {
+        let mut p = crate::common::deck();
+        let id = MediaId(p.alloc_id().unwrap());
+        let (name, ct) = if video { ("clip.mp4", "video/mp4") } else { ("tone.wav", "audio/wav") };
+        p.media.push(MediaItem { id, name: name.into(), content_type: ct.into(), data: Arc::new(vec![0u8; 64]), link: None });
+        let shape = ShapeId(p.alloc_id().unwrap());
+        let clip = MediaClip { media: id, video, volume: 0.25, loop_play: true, hide_while_not_playing: true, full_screen: video, ..Default::default() };
+        Arc::make_mut(&mut p.slides[0]).shapes.push(Shape {
+            id: shape,
+            xfrm: Some(Xfrm::new(10.0, 10.0, 100.0, 100.0)),
+            kind: craft_pptx::ShapeKind::Media(clip),
+            ..Default::default()
+        });
+        let q = crate::common::import(&crate::common::export(&p));
+        let media = q.slides[0].shapes.iter().find_map(|s| if let craft_pptx::ShapeKind::Media(m) = &s.kind { Some(m) } else { None });
+        let m = media.expect("media shape survives");
+        assert!((m.volume - 0.25).abs() < 1e-6, "volume {} (video={video})", m.volume);
+        assert!(m.loop_play, "loop (video={video})");
+        assert!(m.hide_while_not_playing, "hide (video={video})");
+        assert_eq!(m.full_screen, video, "full screen (video={video})");
+    }
+}

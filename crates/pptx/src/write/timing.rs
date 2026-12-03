@@ -695,7 +695,19 @@ pub fn timing(w: &mut Writer, x: &mut Exp, anims: &[Animation], shapes: &[Shape]
             None => main.extend(effs),
         }
     }
-    if main.is_empty() && triggered.is_empty() {
+    // Volume, mute, Loop until Stopped, Hide While Not Playing and Play Full Screen live on a
+    // `p:audio`/`p:video` node in the timing tree; without it they reset on reopen (upstream #74).
+    let mut media_nodes: Vec<(u32, u32, &crate::MediaClip)> = vec![];
+    for (id, shape) in &by_id {
+        if let ShapeKind::Media(m) = &shape.kind {
+            let non_default = m.volume < 0.99999 || m.loop_play || m.hide_while_not_playing || m.full_screen;
+            if let (true, Some(spid)) = (non_default, idmap.get(*id)) {
+                media_nodes.push((id.0, spid, m));
+            }
+        }
+    }
+    media_nodes.sort_by_key(|n| n.0);
+    if main.is_empty() && triggered.is_empty() && media_nodes.is_empty() {
         return;
     }
     let mut ids = Ids(0);
@@ -704,6 +716,38 @@ pub fn timing(w: &mut Writer, x: &mut Exp, anims: &[Animation], shapes: &[Shape]
     w.open("p:par", &[]);
     w.tag("p:cTn").attr("id", ids.next()).attr("dur", "indefinite").attr("restart", "never").attr("nodeType", "tmRoot").open();
     w.open("p:childTnLst", &[]);
+    for (_, spid, m) in &media_nodes {
+        let tag = if m.video { "p:video" } else { "p:audio" };
+        w.tag(tag).attr_opt("fullScrn", m.full_screen.then_some(1)).open();
+        let vol = (m.volume.clamp(0.0, 1.0) * 100_000.0).round() as i64;
+        w.tag("p:cMediaNode")
+            .attr_opt("vol", (m.volume > 0.0 && vol < 100_000).then_some(vol))
+            .attr_opt("mute", (m.volume <= 0.0).then_some(1))
+            .attr_opt("showWhenStopped", m.hide_while_not_playing.then_some(0))
+            .open();
+        w.tag("p:cTn")
+            .attr("id", ids.next())
+            .attr_opt("repeatCount", m.loop_play.then_some("indefinite"))
+            .attr("fill", "hold")
+            .attr("display", 0)
+            .open();
+        w.open("p:stCondLst", &[]);
+        w.tag("p:cond").attr("delay", "indefinite").empty();
+        w.close();
+        w.open("p:endCondLst", &[]);
+        w.tag("p:cond").attr("evt", "onStopAudio").attr("delay", 0).open();
+        w.open("p:tgtEl", &[]);
+        w.empty("p:sldTgt", &[]);
+        w.close();
+        w.close();
+        w.close();
+        w.close();
+        w.open("p:tgtEl", &[]);
+        w.tag("p:spTgt").attr("spid", *spid).empty();
+        w.close();
+        w.close();
+        w.close();
+    }
     if !main.is_empty() {
         let clicks = group(main);
         w.tag("p:seq").attr("concurrent", 1).attr("nextAc", "seek").open();
