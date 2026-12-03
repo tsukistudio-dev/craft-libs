@@ -17,4 +17,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt -p craft-pptx -- --check
-      - run: cargo test -p craft-pptx 2>&1 | tail -60
+      - run: cargo test -p craft-pptx
