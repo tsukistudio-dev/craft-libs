@@ -101,7 +101,8 @@ fn media_playback_options_survive_writing_and_reading() {
         let (name, ct) = if video { ("clip.mp4", "video/mp4") } else { ("tone.wav", "audio/wav") };
         p.media.push(MediaItem { id, name: name.into(), content_type: ct.into(), data: Arc::new(vec![0u8; 64]), link: None });
         let shape = ShapeId(p.alloc_id().unwrap());
-        let clip = MediaClip { media: id, video, volume: 0.25, loop_play: true, hide_while_not_playing: true, full_screen: video, ..Default::default() };
+        let clip =
+            MediaClip { media: id, video, volume: 0.25, loop_play: true, hide_while_not_playing: true, full_screen: video, ..Default::default() };
         Arc::make_mut(&mut p.slides[0]).shapes.push(Shape {
             id: shape,
             xfrm: Some(Xfrm::new(10.0, 10.0, 100.0, 100.0)),
