@@ -1,0 +1,20 @@
+name: Tsuki pptx test
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or SHA"
+        default: tsuki
+permissions:
+  contents: read
+jobs:
+  pptx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt -p craft-pptx -- --check
+      - run: cargo test -p craft-pptx 2>&1 | tail -60
