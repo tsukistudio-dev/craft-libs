@@ -43,6 +43,8 @@ struct El {
     /// automatic spacing.
     auto_margins: bool,
     align: Option<Align>,
+    /// The `dir` attribute: `Some(true)` for `rtl`, `Some(false)` for `ltr`. It inherits.
+    dir: Option<bool>,
     preserve: bool,
     page_break: bool,
     page_break_after: bool,
@@ -626,6 +628,7 @@ impl<'r> Builder<'r> {
             let mut li_at: Option<usize> = None;
             let mut lists = 0usize;
             let mut spaced = false;
+            let mut dir_set = false;
             // A page's first span stating margins (see below).
             let span = self
                 .stack
@@ -663,6 +666,13 @@ impl<'r> Builder<'r> {
                         lists += 1;
                     }
                     _ => {}
+                }
+                if !dir_set
+                    && e.kind != ElKind::Inline
+                    && let Some(d) = e.dir
+                {
+                    p.rtl = d;
+                    dir_set = true;
                 }
                 if p.align.is_none() && e.align.is_some() && e.kind != ElKind::Inline {
                     p.align = e.align;
@@ -1393,6 +1403,11 @@ impl<'r> Builder<'r> {
             spacing,
             auto_margins,
             align,
+            dir: attr(attrs, "dir").and_then(|v| match v.trim().to_ascii_lowercase().as_str() {
+                "rtl" => Some(true),
+                "ltr" => Some(false),
+                _ => None,
+            }),
             preserve,
             page_break,
             page_break_after,

@@ -278,7 +278,8 @@ fn para_attrs(p: &Para, spaced: bool) -> String {
     if let Some(bg) = p.extra.as_ref().and_then(|x| x.shading) {
         css.push(format!("background-color:#{}", bg.hex()));
     }
-    if css.is_empty() { String::new() } else { format!(" style=\"{}\"", css.join(";")) }
+    let dir = if p.rtl { " dir=\"rtl\"" } else { "" };
+    if css.is_empty() { dir.to_string() } else { format!("{dir} style=\"{}\"", css.join(";")) }
 }
 
 /// A paragraph, heading or rule as HTML, with `spaced` keeping its spacing and indents.
