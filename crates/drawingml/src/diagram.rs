@@ -33,6 +33,10 @@ pub struct Diagram {
     pub style_xml: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colors_xml: Option<String>,
+    /// The diagram's own background fill: PowerPoint's plot area behind the shapes. A file that
+    /// has one (a light grey panel under a bar list, say) loses it on save if this is dropped.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bg: Option<crate::style::Fill>,
 }
 
 /// One line of the Text Pane: its text and outline level (0 = top level).

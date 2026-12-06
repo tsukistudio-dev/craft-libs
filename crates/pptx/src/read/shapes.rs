@@ -762,6 +762,10 @@ fn diagram_outline(imp: &Imp, part: &Part, rel_ids: &El, data: &El) -> Option<cr
         layout_xml,
         style_xml: raw("r:qs"),
         colors_xml: raw("r:cs"),
+        bg: data
+            .child(Local("bg"))
+            .and_then(|b| b.elements().find(|e| e.local().ends_with("Fill") && e.local() != "noFill"))
+            .and_then(|f| dml::fill_el(&mut Src(imp, part), f)),
     })
 }
 

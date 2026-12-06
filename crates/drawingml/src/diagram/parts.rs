@@ -283,6 +283,31 @@ pub fn node_model_id(seed: u32, k: usize) -> String {
     guid(seed, 1 + 3 * k)
 }
 
+/// A sink for the parts of a diagram that take no relationships: a background fill is a colour,
+/// a gradient or a pattern, never a picture this writer can point at.
+struct NoSink;
+
+impl crate::part::Sink for NoSink {
+    fn part_name(&self) -> &str {
+        ""
+    }
+    fn rel(&mut self, _kind: &str, _target: &str, _external: bool) -> String {
+        String::new()
+    }
+    fn media_rel(&mut self, _id: crate::MediaId, _kind: &str) -> Option<String> {
+        None
+    }
+    fn placeholder_rel(&mut self) -> String {
+        String::new()
+    }
+    fn media_linked(&self, _id: crate::MediaId) -> bool {
+        false
+    }
+    fn media_name(&self, _id: crate::MediaId) -> Option<String> {
+        None
+    }
+}
+
 fn text(w: &mut Writer, t: &str) {
     w.open("dgm:t", &[]);
     w.empty("a:bodyPr", &[]);
@@ -394,7 +419,16 @@ pub fn data_xml(d: &Diagram, seed: u32, drawing_rel: &str, pics: &[(usize, Strin
         stack.push((n.level, node(k)));
     }
     w.close();
-    w.empty("dgm:bg", &[]);
+    match &d.bg {
+        // A picture fill needs a relationship this part has no sink for; everything else is
+        // written as it came in, so a diagram's background survives a save.
+         Some(crate::style::Fill::Picture(_)) | None => w.empty("dgm:bg", &[]),
+        Some(f) => {
+            w.open("dgm:bg", &[]);
+            crate::write::fill(&mut w, &mut NoSink, f);
+            w.close();
+        }
+    }
     w.empty("dgm:whole", &[]);
     w.open("dgm:extLst", &[]);
     w.tag("a:ext").attr("uri", "http://schemas.microsoft.com/office/drawing/2008/diagram").open();
