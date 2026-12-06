@@ -510,6 +510,14 @@ fn write_model(w: &mut Writer, x: &mut Exp, o: &mut Out, cx: &mut Ctx, s: &Shape
     w.close();
 }
 
+/// The layout, quick style and colour ids a data part's document point names.
+fn data_model_ids(data: &craft_xml::El) -> Option<(String, String, String)> {
+    let list = data.path(&[Local("ptLst")])?;
+    let pr = list.children(Local("pt")).find(|p| p.attr_local("type") == Some("doc"))?.child(Local("prSet"))?;
+    let id = |name: &str| pr.attr_local(name).map(str::to_string);
+    Some((id("loTypeId")?, id("qsTypeId")?, id("csTypeId")?))
+}
+
 /// A SmartArt graphic: a graphic frame naming its data, layout, quick style and colour parts,
 /// with the group's shapes as the cached drawing PowerPoint shows until it lays the diagram out.
 #[allow(clippy::too_many_arguments)]
@@ -583,14 +591,25 @@ fn diagram(w: &mut Writer, x: &mut Exp, o: &mut Out, cx: &mut Ctx, s: &Shape, d:
     x.pkg.xml_part(&dname, dgm::CT_DRAWING, dw.into_bytes());
     x.pkg.rels(&dname, &dout.rels);
     let rel = |o: &mut Out, kind: &str, part: &str| o.rels.add_new(kind, &craft_opc::relative(&o.name, part), false);
-    let drawing_rel = rel(o, dgm::RT_DRAWING, &dname);
     let data = name("data");
     // Node pictures: on the data model's presentation points, through the data part's rels.
     let mut mout = Out::new(&data);
     let pics: Vec<(usize, String)> =
         d.nodes.iter().enumerate().filter_map(|(k, n)| n.picture.and_then(|m| x.media_rel(&mut mout, m, "image")).map(|r| (k, r))).collect();
-    x.pkg.xml_part(&data, dgm::CT_DATA, dgm::data_xml(d, s.id.0, &drawing_rel, &pics));
-    x.pkg.rels(&data, &mout.rels);
+    // A diagram read from a file keeps its own data part: it holds PowerPoint's presentation points,
+    // the links between them and the per-point layout variables, none of which the outline carries.
+    // Regenerating the part from the outline drops them, and a reader that checks the cached drawing
+    // against the data model (LibreOffice does) then discards the drawing and lays the diagram out
+    // itself, which moves every shape. Written back unchanged while it still describes this diagram.
+    let kept = d.data_xml.as_deref().filter(|_| pics.is_empty()).and_then(|raw| {
+        let doc = crate::package::parse(raw.as_bytes()).ok()?;
+        let same_outline = craft_drawingml::diagram::parts::outline(&doc.root) == d.nodes;
+        let lo = if d.layout_id.is_empty() { dgm::layout_id(&d.kind).to_string() } else { d.layout_id.clone() };
+        let qs = dgm::qs_id(&d.style);
+        let cs = dgm::cs_id(&d.colors);
+        let same_model = data_model_ids(&doc.root).is_some_and(|(l, q, c)| l == lo && q == qs && c == cs);
+        (same_outline && same_model).then(|| raw.as_bytes().to_vec())
+    });
     let dm = rel(o, "diagramData", &data);
     let layout = name("layout");
     let lo_xml = d.layout_xml.clone().map(String::into_bytes).unwrap_or_else(|| dgm::layout_xml(&d.kind));
@@ -602,6 +621,13 @@ fn diagram(w: &mut Writer, x: &mut Exp, o: &mut Out, cx: &mut Ctx, s: &Shape, d:
     let colors = name("colors");
     x.pkg.xml_part(&colors, dgm::CT_COLORS, d.colors_xml.clone().map(String::into_bytes).unwrap_or_else(|| dgm::colors_xml(&d.colors)));
     let cs = rel(o, "diagramColors", &colors);
+    // The cached drawing's relationship is numbered last, after the data, layout, quick style and
+    // colour parts, the way PowerPoint numbers them. LibreOffice pairs the drawing with the data
+    // model only when its relationship comes after theirs; numbered first (as it was) it lays the
+    // diagram out itself and the picture moves.
+    let drawing_rel = rel(o, dgm::RT_DRAWING, &dname);
+    x.pkg.xml_part(&data, dgm::CT_DATA, kept.unwrap_or_else(|| dgm::data_xml(d, s.id.0, &drawing_rel, &pics)));
+    x.pkg.rels(&data, &mout.rels);
     let mut fs = s.clone();
     fs.xfrm = Some(frame);
     frame_open(w, x, o, id, &fs);

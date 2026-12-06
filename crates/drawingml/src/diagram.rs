@@ -37,6 +37,13 @@ pub struct Diagram {
     /// has one (a light grey panel under a bar list, say) loses it on save if this is dropped.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bg: Option<crate::style::Fill>,
+    /// The file's own data part, written back unchanged while the outline still matches it. It holds
+    /// PowerPoint's presentation points (`dgm:pt type="pres"`), the links between them
+    /// (`presOf`/`presParOf`) and the per-point layout variables, none of which the outline has.
+    /// Regenerating the part from the outline drops them, and a reader that checks the cached
+    /// drawing against the data model then discards the drawing and lays the diagram out itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_xml: Option<String>,
 }
 
 /// One line of the Text Pane: its text and outline level (0 = top level).

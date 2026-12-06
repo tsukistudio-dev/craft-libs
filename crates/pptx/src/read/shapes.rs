@@ -752,6 +752,7 @@ fn diagram_outline(imp: &mut Imp, part: &Part, rel_ids: &El, data: &El) -> Optio
         .and_then(|p| p.child(Local("prSet")));
     let style = craft_drawingml::diagram::parts::style_for(pr.and_then(|p| p.attr_local("qsTypeId")).unwrap_or("")).to_string();
     let colors = craft_drawingml::diagram::parts::colors_for(pr.and_then(|p| p.attr_local("csTypeId")).unwrap_or(""));
+    let data_xml = raw("r:dm");
     Some(crate::Diagram {
         kind: craft_drawingml::diagram::parts::kind_for(&id, &cat).to_string(),
         nodes,
@@ -766,6 +767,7 @@ fn diagram_outline(imp: &mut Imp, part: &Part, rel_ids: &El, data: &El) -> Optio
             .child(Local("bg"))
             .and_then(|b| b.elements().find(|e| e.local().ends_with("Fill") && e.local() != "noFill"))
             .and_then(|f| dml::fill_el(&mut Src(imp, part), f)),
+        data_xml,
     })
 }
 
