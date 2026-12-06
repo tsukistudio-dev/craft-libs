@@ -1,20 +1,28 @@
 name: Tsuki pptx test
+
+# The deckcraft fork pins this repository at a rev and builds every deck from it, so the pptx
+# and drawingml crates are tested here on every push to `tsuki` as well as on demand.
 on:
+  push:
+    branches: [tsuki]
   workflow_dispatch:
     inputs:
       ref:
         description: "Branch or SHA"
         default: tsuki
+
 permissions:
   contents: read
+
 jobs:
   pptx:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt -p craft-pptx -- --check
+      - run: cargo fmt -p craft-pptx -p craft-drawingml -- --check
       - run: cargo test -p craft-pptx
+      - run: cargo test -p craft-drawingml
