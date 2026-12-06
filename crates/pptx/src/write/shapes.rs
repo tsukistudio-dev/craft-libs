@@ -563,11 +563,7 @@ fn diagram(w: &mut Writer, x: &mut Exp, o: &mut Out, cx: &mut Ctx, s: &Shape, d:
         // Name the data-model point this shape draws, the way PowerPoint does: a reader matches
         // a cached shape to its node through this id. Shapes past the data model's nodes (a
         // drawing that carries more shapes than points) get an id of their own.
-        let model = if k - 1 < d.nodes.len() {
-            dgm::node_model_id(s.id.0, k - 1)
-        } else {
-            format!("{{{:08X}-5D1A-4C0A-9E5B-{k:012X}}}", s.id.0)
-        };
+        let model = if k - 1 < d.nodes.len() { dgm::node_model_id(s.id.0, k - 1) } else { format!("{{{:08X}-5D1A-4C0A-9E5B-{k:012X}}}", s.id.0) };
         dw.tag("dsp:sp").attr("modelId", model).open();
         dw.open("dsp:nvSpPr", &[]);
         dw.tag("dsp:cNvPr").attr("id", 0).attr("name", "").empty();
