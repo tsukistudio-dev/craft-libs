@@ -44,6 +44,11 @@ pub struct Diagram {
     /// drawing against the data model then discards the drawing and lays the diagram out itself.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data_xml: Option<String>,
+    /// The file's own cached drawing, written back unchanged while it still describes this diagram.
+    /// It carries what the shapes themselves don't: each shape's text rectangle (`dsp:txXfrm`) and
+    /// its vertical anchor, which a reader that lays the text out from the shape box gets wrong.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drawing_xml: Option<String>,
 }
 
 /// One line of the Text Pane: its text and outline level (0 = top level).

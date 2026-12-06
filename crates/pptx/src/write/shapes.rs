@@ -588,7 +588,18 @@ fn diagram(w: &mut Writer, x: &mut Exp, o: &mut Out, cx: &mut Ctx, s: &Shape, d:
     }
     dw.close();
     dw.close();
-    x.pkg.xml_part(&dname, dgm::CT_DRAWING, dw.into_bytes());
+    // A diagram read from a file keeps its own cached drawing too. It carries what the shapes don't:
+    // each shape's text rectangle (`dsp:txXfrm`) and its vertical anchor, and a reader that lays the
+    // text out from the shape box alone gets them wrong (LibreOffice top-aligns every centred label
+    // and moves it). Written back unchanged while the diagram hasn't been rebuilt, and skipped when
+    // the drawing names other parts by relationship, whose ids a save renumbers.
+    let kept_drawing = d
+        .data_xml
+        .as_deref()
+        .and(d.drawing_xml.as_deref())
+        .filter(|x| !x.contains("r:embed") && !x.contains("r:link"))
+        .filter(|x| crate::package::parse(x.as_bytes()).is_ok());
+    x.pkg.xml_part(&dname, dgm::CT_DRAWING, kept_drawing.map(|x| x.as_bytes().to_vec()).unwrap_or_else(|| dw.into_bytes()));
     x.pkg.rels(&dname, &dout.rels);
     let rel = |o: &mut Out, kind: &str, part: &str| o.rels.add_new(kind, &craft_opc::relative(&o.name, part), false);
     let data = name("data");

@@ -600,6 +600,7 @@ fn smartart(imp: &mut Imp, part: &Part, gd: &El, frame: &Shape, depth: usize) ->
     g.diagram = diagram_outline(imp, part, rel_ids, &data.root);
     // Node pictures, from the blips of the data model's presentation points.
     if let Some(d) = &mut g.diagram {
+        d.drawing_xml = imp.pkg.get(&drawing_rel).filter(|b| b.len() <= 4 << 20).and_then(|b| String::from_utf8(b.to_vec()).ok());
         let rels = imp.pkg.rels(&dm.target);
         for (k, rid) in craft_drawingml::diagram::parts::node_pictures(&data.root) {
             let Some(target) = rels.by_id(&rid).filter(|r| !r.external).map(|r| r.target.clone()) else { continue };
@@ -768,6 +769,7 @@ fn diagram_outline(imp: &mut Imp, part: &Part, rel_ids: &El, data: &El) -> Optio
             .and_then(|b| b.elements().find(|e| e.local().ends_with("Fill") && e.local() != "noFill"))
             .and_then(|f| dml::fill_el(&mut Src(imp, part), f)),
         data_xml,
+        drawing_xml: None,
     })
 }
 
