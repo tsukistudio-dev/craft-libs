@@ -422,7 +422,7 @@ pub fn data_xml(d: &Diagram, seed: u32, drawing_rel: &str, pics: &[(usize, Strin
     match &d.bg {
         // A picture fill needs a relationship this part has no sink for; everything else is
         // written as it came in, so a diagram's background survives a save.
-         Some(crate::style::Fill::Picture(_)) | None => w.empty("dgm:bg", &[]),
+        Some(crate::style::Fill::Picture(_)) | None => w.empty("dgm:bg", &[]),
         Some(f) => {
             w.open("dgm:bg", &[]);
             crate::write::fill(&mut w, &mut NoSink, f);

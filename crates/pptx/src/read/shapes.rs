@@ -720,7 +720,7 @@ fn text_area(geom: &Geom, w: f64, h: f64) -> crate::Rect {
 
 /// The outline of a SmartArt graphic (for the Text Pane), with its layout, quick style and colour
 /// parts kept to be written back.
-fn diagram_outline(imp: &Imp, part: &Part, rel_ids: &El, data: &El) -> Option<crate::Diagram> {
+fn diagram_outline(imp: &mut Imp, part: &Part, rel_ids: &El, data: &El) -> Option<crate::Diagram> {
     let nodes = craft_drawingml::diagram::parts::outline(data);
     if nodes.is_empty() {
         return None;
