@@ -276,6 +276,13 @@ fn guid(seed: u32, n: usize) -> String {
     format!("{{{seed:08X}-D1A6-4C0A-9E5B-{n:012X}}}")
 }
 
+/// The model id of node `k`'s point in the data model. A cached drawing shape names its node's
+/// point with this, which is how a reader ties the shape it draws to the data it draws; with
+/// the two disagreeing, readers fall back to drawing the diagram without its data.
+pub fn node_model_id(seed: u32, k: usize) -> String {
+    guid(seed, 1 + 3 * k)
+}
+
 fn text(w: &mut Writer, t: &str) {
     w.open("dgm:t", &[]);
     w.empty("a:bodyPr", &[]);
@@ -315,7 +322,7 @@ pub fn data_xml(d: &Diagram, seed: u32, drawing_rel: &str, pics: &[(usize, Strin
     text(&mut w, "");
     w.close();
     // Node k: model id 1 + 3k; its link's parent and sibling transitions 2 + 3k and 3 + 3k.
-    let node = |k: usize| guid(seed, 1 + 3 * k);
+    let node = |k: usize| node_model_id(seed, k);
     for (k, n) in d.nodes.iter().enumerate() {
         let mut a = A::new().a("modelId", node(k));
         if n.assistant {
